@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SeamPrune — One Attention-Distilled Visual-Token Pruner for Any Driving VLA</title>
+<meta name="description" content="SeamPrune prunes visual tokens at the vision-language seam of driving VLAs, with no language-model layer run before the cut.">
+<!--
+  PUBLIC PROJECT PAGE — placeholders to fill before pushing to GitHub Pages:
+    1. [Author list] and [Affiliations] below (hero + BibTeX).
+    2. https://arxiv.org/abs/XXXX.XXXXX  -> real arXiv abs URL.
+    3. Copy the compiled main paper PDF here as paper.pdf if you want a local
+       paper link; the arXiv button already covers the paper.
+    4. After publication: replace the Code section text with the real repo URL.
+  Do not add conference or review-status wording to this page.
+  All assets are local; no CDN, fonts, or external media are needed.
+-->
+<style>
+  :root {
+    --ink:#111827; --muted:#5b6472; --line:#e5e9f2; --soft:#f6f8fd;
+    --accent:#3b6df6; --accent2:#13b8a6; --deep:#0b1020; --warn:#d05a5a;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; color:var(--ink); background:#fff; line-height:1.65;
+         font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 22px; }
+  nav { position:sticky; top:0; z-index:20; background:rgba(255,255,255,.94);
+        backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+  nav .wrap { display:flex; gap:20px; align-items:center; height:54px; font-size:.9rem; }
+  nav b { margin-right:auto; letter-spacing:.2px; font-size:1rem; }
+  nav a { color:var(--muted); }
+  nav a:hover { color:var(--accent); text-decoration:none; }
+  .hero { color:#fff; text-align:center; padding:72px 0 54px;
+          background:radial-gradient(1000px 420px at 50% -10%,rgba(59,109,246,.45),transparent 70%),
+                     linear-gradient(160deg,#0b1020 0%,#152349 55%,#0d1730 100%); }
+  .eyebrow { font-size:.76rem; letter-spacing:.22em; text-transform:uppercase;
+             color:#9fc0ff; font-weight:700; margin-bottom:18px; }
+  h1 { font-size:clamp(2rem,4.1vw,3.35rem); line-height:1.16; margin:0 auto 16px;
+       max-width:980px; letter-spacing:-.02em; font-weight:750; }
+  .subtitle { color:#c8d6f5; max-width:760px; margin:0 auto 22px; font-size:1.08rem; }
+  .authors { font-size:1.05rem; font-weight:600; letter-spacing:.01em; }
+  .affil { color:#9fb0d0; font-size:.92rem; margin-top:4px; }
+  .venue { color:#8fa3c8; font-size:.84rem; margin-top:10px; letter-spacing:.04em; }
+  .buttons { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:28px; }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:10px 20px;
+         border-radius:999px; border:1px solid rgba(255,255,255,.34);
+         color:#fff; font-size:.9rem; font-weight:600; background:rgba(255,255,255,.08); }
+  .btn:hover { background:#fff; color:#122045; text-decoration:none; border-color:#fff; }
+  .btn.primary { background:#fff; color:#122045; border-color:#fff; }
+  .btn.primary:hover { background:#dfe9ff; }
+  .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:1px;
+             background:var(--line); border-bottom:1px solid var(--line); }
+  .metric { background:#fff; padding:22px 18px; text-align:center; }
+  .metric b { display:block; font-size:1.55rem; letter-spacing:-.02em; color:var(--accent); }
+  .metric span { display:block; font-size:.8rem; color:var(--muted); margin-top:4px; }
+  .deltas { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:1px;
+            background:var(--line); border-bottom:1px solid var(--line); }
+  .delta { background:#f5fbf7; padding:16px 14px; text-align:center; }
+  .delta b { display:block; font-size:1.35rem; letter-spacing:-.02em; color:#0a6b3d; }
+  .delta span { display:block; font-size:.76rem; color:var(--muted); margin-top:4px; }
+  section { padding:54px 0 8px; scroll-margin-top:62px; }
+  section.alt { background:var(--soft); }
+  .kicker { font-size:.75rem; font-weight:700; letter-spacing:.2em; text-transform:uppercase;
+            color:var(--accent); margin-bottom:8px; }
+  h2 { font-size:1.7rem; line-height:1.25; margin:0 0 12px; letter-spacing:-.02em; }
+  h3 { font-size:1.06rem; margin:30px 0 8px; }
+  p { margin:12px 0; }
+  .lead { color:var(--muted); max-width:880px; font-size:1rem; }
+  .hero-figure { margin:26px 0 6px; border:1px solid var(--line); border-radius:16px;
+                 overflow:hidden; box-shadow:0 18px 44px rgba(16,32,70,.10); }
+  .hero-figure img { display:block; width:100%; }
+  .cap, figcaption { font-size:.84rem; color:var(--muted); margin-top:8px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; margin-top:20px; }
+  .cards3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin-top:22px; }
+  .card { border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#fff;
+          box-shadow:0 4px 18px rgba(20,40,80,.05); }
+  .card .body { padding:14px 16px 16px; }
+  .card video, .card img { display:block; width:100%; background:#0d1117; }
+  .card img { background:#fff; }
+  .tile { border:1px solid var(--line); border-radius:14px; padding:20px 22px; background:#fff; }
+  .tile b { display:block; font-size:1rem; margin-bottom:6px; }
+  .tile p { font-size:.9rem; color:var(--muted); margin:0; }
+  .tile .num { color:var(--accent); font-size:.76rem; font-weight:700; letter-spacing:.12em; }
+  .tag { display:inline-block; font-size:.72rem; font-weight:700; letter-spacing:.04em;
+         padding:3px 10px; border-radius:999px; background:#eaf0ff; color:#2a55c8; }
+  .tag.warn { background:#fdeeee; color:var(--warn); }
+  .scroll { overflow-x:auto; }
+  .scroll table { min-width:880px; }
+  table { border-collapse:collapse; width:100%; margin:18px 0; font-size:.9rem; }
+  th, td { border:1px solid var(--line); padding:9px 12px; text-align:center; }
+  th { background:var(--soft); font-weight:650; }
+  td:first-child { text-align:left; }
+  tr.hl { background:#eef4ff; font-weight:600; }
+  table.tight { font-size:.85rem; }
+  .ci { display:block; font-size:.77rem; color:var(--muted); font-weight:400; margin-top:2px; }
+  .note { background:#fffaf0; border-left:3px solid #d9a441; padding:12px 16px;
+          border-radius:0 10px 10px 0; font-size:.88rem; margin:16px 0; }
+  .lat { font-size:.85rem; color:var(--muted); }
+  .ttfa { color:var(--warn); font-weight:700; }
+  pre { background:var(--soft); border:1px solid var(--line); padding:18px; border-radius:12px;
+        overflow:auto; font-size:.82rem; line-height:1.5; }
+  .copy { border:1px solid var(--line); background:#fff; border-radius:999px;
+          padding:6px 16px; font-size:.8rem; cursor:pointer; color:var(--ink); }
+  .copy:hover { border-color:var(--accent); color:var(--accent); }
+  footer { margin-top:64px; border-top:1px solid var(--line); padding:26px 0 46px;
+           text-align:center; color:var(--muted); font-size:.83rem; }
+  @media (max-width:820px) {
+    .metrics { grid-template-columns:repeat(2,1fr); }
+    nav .wrap { gap:12px; font-size:.78rem; flex-wrap:wrap; height:auto; padding:9px 22px; }
+    .hero { padding:54px 0 40px; }
+  }
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <b>SeamPrune</b>
+  <a href="#abstract">Abstract</a>
+  <a href="#method">Method</a>
+  <a href="#results">Results</a>
+  <a href="#demos">Demos</a>
+  <a href="#games">Transfer</a>
+  <a href="#protocol">Protocol</a>
+  <a href="#bibtex">Cite</a>
+</div></nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Visual token pruning &middot; driving VLA</div>
+    <h1>SeamPrune: One Attention-Distilled<br>Visual-Token Pruner for Any Driving VLA</h1>
+    <p class="subtitle">Learn the token ranking at the vision&ndash;language interface,
+      cut before any language-model layer runs, and keep the original token positions.</p>
+    <div class="authors">[Author list]</div>
+    <div class="affil">[Affiliations]</div>
+    <div class="venue">arXiv preprint &middot; 2026</div>
+    <div class="buttons">
+      <a class="btn primary" href="https://arxiv.org/abs/XXXX.XXXXX">arXiv / Paper</a>
+      <a class="btn" href="supplementary.pdf">Supplementary</a>
+      <a class="btn" href="#demos">Video demos</a>
+      <a class="btn" href="#code">Code</a>
+      <a class="btn" href="#bibtex">BibTeX</a>
+    </div>
+  </div>
+</header>
+
+<div class="metrics">
+  <div class="metric"><b>11,576</b><span>paired NAVSIM navtest scenarios</span></div>
+  <div class="metric"><b>&minus;0.06</b><span>PDMS points at 50% keep, CI contains zero</span></div>
+  <div class="metric"><b>1.27&times;</b><span>end-to-end speedup, one serial H20 round</span></div>
+  <div class="metric"><b>0</b><span>LLM layers executed before the cut</span></div>
+</div>
+
+<div class="deltas" aria-label="Key reported gains">
+  <div class="delta"><b>+31.1 pp</b><span>keeping original 3-D mRoPE coordinates on deletion, selector held fixed</span></div>
+  <div class="delta"><b>+39.4</b><span>closed-loop route completion, 40 paired routes [+4.3, +74.6]</span></div>
+  <div class="delta"><b>+27% / +45%</b><span>end-to-end speedup at 50% / 30% keep (1.27&times; / 1.45&times;)</span></div>
+  <div class="delta"><b>+27.8%</b><span>real-time kills per round, 23 vs. 18 over five 5-minute rounds</span></div>
+</div>
+
+<main>
+
+<section id="abstract" class="wrap">
+  <div class="kicker">01 &middot; Abstract</div>
+  <h2>Prune at the seam, not inside the decoder.</h2>
+  <p class="lead">Driving vision-language-action models spend their inference on thousands of
+  visual tokens. Most existing pruning methods read attention to decide which tokens to drop,
+  which means those language-model layers are already paid; while a fixed rule at the
+  vision&ndash;language interface avoids that cost, it does not travel as a trained scorer.
+  SeamPrune learns the score at that interface.</p>
+  <p>An 18,561-parameter MLP reads <b>14 width-free statistics</b> (11 on single-frame
+  layouts), trained once by distilling a fixed layer-12 attention row; at test time no
+  language-model layer runs before the cut. On all <b>11,576</b> NAVSIM scenarios, keeping
+  half and 30% of the visual tokens costs only <b>0.06</b> and <b>0.05</b> points of PDMS &mdash;
+  both intervals contain zero &mdash; while random and uniform pruning at the same budgets lose
+  5.08 and 4.21 points. The method runs at <b>1.27&times;</b> and <b>1.45&times;</b>
+  end-to-end. The same 14-d weights transfer across scale (8B&rarr;2B InternVL, 0.09 points)
+  and family (AutoVLA-3B/Qwen2.5-VL, 0.62 points); on single-frame layouts an
+  11-d variant runs closed-loop CARLA, where route completion rises by 39 points with
+  driving score unchanged. On three first-person games, with no game data, the same checkpoint
+  posts the highest firing rate of any arm (88.1%, against 39.3% for FastV).</p>
+  <figure class="hero-figure">
+    <img src="assets/fig_carla_a.png" alt="Four arms frame-by-frame on RouteScenario 2403">
+  </figure>
+  <figcaption>Four arms under pinned traffic and per-frame diffusion seeds, shown
+  frame-by-frame rather than as curated highlights.</figcaption>
+</section>
+
+<section id="method" class="alt">
+  <div class="wrap">
+    <div class="kicker">02 &middot; Method</div>
+    <h2>One recipe, no retraining on the target backbone.</h2>
+    <p class="lead">The scorer input contains no hidden width, so one checkpoint loads onto any
+    backbone at a fixed token layout. Multi-camera or multi-frame layouts use the full 14-d
+    scorer; on one camera and one frame three statistics are constant, so a masked 11-d variant
+    of the same recipe is used.</p>
+    <div class="cards3">
+      <div class="tile"><span class="num">01</span><b>Interface statistics only</b>
+        <p>The 14 statistics describe token layout, saliency and temporal role at the
+        projector output &mdash; never hidden width <tt>d</tt> and never a decoder pass.</p></div>
+      <div class="tile"><span class="num">02</span><b>Teacher used once</b>
+        <p>The layer-12 attention ranking is computed during training on 7,238 navtrain scenes
+        and never read again. The stored module is 90&nbsp;KB plus 112&nbsp;bytes of
+        normalization metadata, fitted on CPU in under 20 minutes.</p></div>
+      <div class="tile"><span class="num">03</span><b>Compacted, never padded</b>
+        <p>Pruned sequences are stripped, not pad-substituted. The official pad path costs
+        12&ndash;15 points on the 2B backbone &mdash; enough to invert conclusions.</p></div>
+    </div>
+    <figure class="card" style="margin-top:22px">
+      <img src="assets/fps_offline_overview.png" alt="Offline firing benchmark overview with aim band, paired fire rates and keep maps">
+      <div class="body"><figcaption>Offline visualization: game frame with its aim band, paired
+      fire rates, and the 50%-budget keep maps together with the position-handling control.</figcaption></div>
+    </figure>
+  </div>
+</section>
+
+<section id="results" class="wrap">
+  <div class="kicker">03 &middot; Results</div>
+  <h2>Paired PDMS on the full split.</h2>
+  <p class="lead">Paired &Delta;PDMS vs. each backbone's unpruned baseline over all 11,576
+  NAVSIM navtest scenarios (3B: <tt>n</tt>=11,574), with identical diffusion noise. Latency is
+  median / p95 (speedup) from one serial H20 round, <tt>n</tt>=48 per arm. Baselines are grouped
+  by how much language model they must run &mdash; the axis our method changes.</p>
+  <div class="scroll"><table class="tight">
+    <tr><th>LLM fwd</th><th>Method</th><th>&Delta;@50%</th><th>&Delta;@70%</th><th>2B (1536)<br>zero-retrain</th><th>3B (2048)<br>zero-retrain</th><th>H20 @50%<br>(ms)</th><th>H20 @70%<br>(ms)</th></tr>
+    <tr><td>&mdash;</td><td>Vanilla (no pruning)</td><td>(90.5)</td><td>(90.5)</td><td>(90.9)</td><td>(89.1)</td><td>597.9/630.8<span class="ci">1.00&times;</span></td><td>597.9/630.8<span class="ci">1.00&times;</span></td></tr>
+    <tr class="hl"><td>none</td><td>SeamPrune (14-d)</td><td>&minus;0.06<span class="ci">[&minus;0.33, +0.21]</span></td><td>&minus;0.05<span class="ci">[&minus;0.36, +0.25]</span></td><td>&minus;0.09<span class="ci">[&minus;0.35, +0.16]</span></td><td>&minus;0.62 &plusmn; 0.26</td><td>469.4/483.9<span class="ci">1.27&times;</span></td><td>411.1/439.3<span class="ci">1.45&times;</span></td></tr>
+    <tr><td>none</td><td>Random</td><td>&minus;5.08</td><td>&minus;10.34</td><td>&minus;4.49</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr><td>none</td><td>Uniform (checkerboard)</td><td>&minus;4.21</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr><td>none</td><td>PruMerge</td><td>&minus;29.80</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr><td>2 passes</td><td>SparseVLM</td><td>&minus;2.15</td><td>&minus;4.41</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr><td>2 layers</td><td>FastV@L2</td><td>+0.07</td><td>&minus;0.11</td><td>&mdash;</td><td>&mdash;</td><td>481.2/916.2<span class="ci">1.24&times;</span></td><td>758.2/1043.4<span class="ci">0.79&times;</span></td></tr>
+    <tr><td>12 layers</td><td>Attention oracle</td><td>+0.21</td><td>+0.06</td><td>&minus;0.29<span class="ci">2B's own oracle</span></td><td>&mdash;</td><td>473.1/483.4<span class="ci">1.26&times;</span></td><td>440.3/458.8<span class="ci">1.36&times;</span></td></tr>
+    <tr><td>width-tied</td><td>Hidden-state head (<tt>d</tt>=3584)</td><td>&mdash;</td><td>&mdash;</td><td>cannot load</td><td>cannot load</td><td>&mdash;</td><td>&mdash;</td></tr>
+  </table></div>
+  <p class="lat">Selection, not budget, carries the value: the spread between learned and
+  content-free deletion exceeds five PDMS points. Prefill FLOPs fall to 0.59&times;/0.42&times;
+  and KV cache to 0.50&times;/0.30&times;. On 2B at 70% deletion, SeamPrune and that backbone's
+  own oracle lose 0.70 and 0.71 points &mdash; oracle parity, not losslessness.</p>
+  <div class="note">All comparisons are paired (same scenario, identical diffusion noise); a 95%
+  interval containing zero is reported as statistically indistinguishable, never as an
+  improvement. On the firing benchmark the no-pruning interval overlaps ours &mdash; we claim
+  <em>no degradation</em>, not superiority. The 3B row is a combined transfer test, not an
+  attribution to any single factor.</div>
+</section>
+
+<section id="demos" class="alt">
+  <div class="wrap">
+    <div class="kicker">04 &middot; Closed-loop demos</div>
+    <h2>Same route, same seeds, four arms.</h2>
+    <p class="lead">Four arms on <tt>RouteScenario_2403</tt> under pinned traffic-manager and
+    per-frame diffusion seeds &mdash; a frame-by-frame paired replay, not a highlight reel.
+    The agent is the NAVSIM-trained ReCogDrive-8B with no CARLA adaptation, run through the
+    unmodified leaderboard protocol; the single-frame 11-d mask is loaded here.</p>
+    <div class="grid">
+      <figure class="card">
+        <video controls muted loop playsinline preload="metadata" poster="assets/fig_carla_a.png">
+          <source src="assets/carla_noprune.mp4" type="video/mp4">
+        </video>
+        <div class="body"><span class="tag">No pruning</span>
+          <figcaption>Reference trajectory; route score 42.0, 194&nbsp;s to complete.</figcaption></div>
+      </figure>
+      <figure class="card">
+        <video controls muted loop playsinline preload="metadata" poster="assets/fig_carla_a.png">
+          <source src="assets/carla_seamprune.mp4" type="video/mp4">
+        </video>
+        <div class="body"><span class="tag">SeamPrune @50%</span>
+          <figcaption>Traces the unpruned trajectory at identical route score (42.0 vs. 42.0) in 127&nbsp;s.</figcaption></div>
+      </figure>
+      <figure class="card">
+        <video controls muted loop playsinline preload="metadata" poster="assets/fig_carla_a.png">
+          <source src="assets/carla_random.mp4" type="video/mp4">
+        </video>
+        <div class="body"><span class="tag warn">Random @50%</span>
+          <figcaption>Drifts off-lane (route score 35.3); raises completion but with a significantly heavier infraction penalty.</figcaption></div>
+      </figure>
+      <figure class="card">
+        <video controls muted loop playsinline preload="metadata" poster="assets/fig_carla_a.png">
+          <source src="assets/carla_fastv.mp4" type="video/mp4">
+        </video>
+        <div class="body"><span class="tag warn">FastV@L2 @50%</span>
+          <figcaption>Collides with roadside obstacles (route score 26.4).</figcaption></div>
+      </figure>
+    </div>
+    <div class="grid">
+      <figure class="card">
+        <img src="assets/fig_carla_a.png" alt="Four-arm frame-by-frame replay on RouteScenario 2403">
+        <div class="body"><figcaption>The four arms frame-by-frame under pinned seeds.</figcaption></div>
+      </figure>
+      <figure class="card">
+        <img src="assets/fig_carla_b_row.png" alt="Ego speed and paired 40-route deltas">
+        <div class="body"><figcaption>Ego speed on the same run, and the paired 40-route deltas:
+        +39.4 completion [+4.3, +74.6] with the penalty unchanged.</figcaption></div>
+      </figure>
+    </div>
+    <h3>Bench2Drive, 40 pre-registered paired routes</h3>
+    <div class="scroll"><table class="tight">
+      <tr><th>Arm (keep 50%)</th><th>Driving &Delta;</th><th>Completion &Delta;</th><th>Penalty &Delta;</th></tr>
+      <tr class="hl"><td>SeamPrune (11-d)</td><td>+8.5<span class="ci">[&minus;10.2, +27.1]</span></td><td>+39.4<span class="ci">[+4.3, +74.6]</span></td><td>&minus;0.05<span class="ci">[&minus;0.23, +0.12]</span></td></tr>
+      <tr><td>Random</td><td>+1.0<span class="ci">[&minus;7.4, +9.4]</span></td><td>+33.9<span class="ci">[+4.0, +63.8]</span></td><td>&minus;0.17<span class="ci">[&minus;0.26, &minus;0.07]</span></td></tr>
+      <tr><td>FastV@L2</td><td>+1.2<span class="ci">[&minus;4.2, +6.6]</span></td><td>+7.2<span class="ci">[&minus;25.2, +39.7]</span></td><td>+0.02<span class="ci">[&minus;0.22, +0.25]</span></td></tr>
+    </table></div>
+    <p class="lat">Absolute scores are low for every arm (no-prune driving-score mean 12.7)
+    because the NAVSIM agent is not simulator-adapted; only paired differences under identical
+    traffic and per-frame diffusion seeds are reported. SeamPrune is the only arm whose
+    completion gain comes without a penalty drop.</p>
+
+    <h3>Real-time play and serving latency</h3>
+    <p class="lat">Two clips from the same first-person firing-range scenario, before and after
+    pruning. Lower serving latency lets the agent complete its turn sooner: in the unpruned
+    baseline it fires into an empty lane, whereas the pruned rollout does not. In the paper's
+    real-time play evaluation, five 5-minute Counter-Strike&nbsp;2 workshop-range rounds average
+    23 vs.&nbsp;18 kills per round for the pruned vs.&nbsp;no-pruning agent. The clips are
+    qualitative illustrations of that behaviour and are not used to derive any number.</p>
+    <div class="grid">
+      <figure class="card">
+        <video controls muted loop playsinline preload="metadata" poster="assets/cs2_before_poster.jpg">
+          <source src="assets/cs2_before.mp4" type="video/mp4">
+        </video>
+        <div class="body"><span class="tag warn">Before pruning</span>
+          <figcaption>Baseline rollout (16.6&nbsp;s, 1920&times;1080 @ 20&nbsp;fps): the turn arrives late and the agent fires at an empty lane.</figcaption></div>
+      </figure>
+      <figure class="card">
+        <video controls muted loop playsinline preload="metadata" poster="assets/cs2_after_poster.jpg">
+          <source src="assets/cs2_after.mp4" type="video/mp4">
+        </video>
+        <div class="body"><span class="tag">After pruning</span>
+          <figcaption>Pruned rollout (18.4&nbsp;s, 1920&times;1080 @ 20&nbsp;fps): the turn completes sooner, so the agent does not fire into an empty lane.</figcaption></div>
+      </figure>
+    </div>
+    <div class="scroll"><table>
+      <tr><th>Mode</th><th>Resolution</th><th>Context</th><th>Recap E2E<br>(ms)</th><th>Server TTFT<br>(ms)</th><th>Server TTFA<br>(ms)</th><th>Full inference<br>(4 actions, ms)</th><th>Network<br>(approx., ms)</th></tr>
+      <tr><td>Streaming</td><td>854&times;480</td><td>11</td><td>186.94</td><td>67.76</td><td><span class="ttfa">97.58</span></td><td>165.18</td><td>89.36</td></tr>
+      <tr><td>Streaming</td><td>640&times;360</td><td>11</td><td>163.63</td><td>53.861</td><td><span class="ttfa">76.184</span></td><td>136.313</td><td>87.446</td></tr>
+      <tr><td>Streaming</td><td>426&times;240</td><td>11</td><td>167.1</td><td>51.14</td><td><span class="ttfa">75.86</span></td><td>142.81</td><td>91.24</td></tr>
+      <tr><td>Streaming</td><td>214&times;120</td><td>11</td><td>132.99</td><td>33.77</td><td><span class="ttfa">60.78</span></td><td>128.62</td><td>72.21</td></tr>
+      <tr><td>Non-streaming</td><td>854&times;480</td><td>11</td><td>249.25</td><td>74.11</td><td>163.13</td><td>163.46</td><td>86.12</td></tr>
+      <tr><td>Non-streaming</td><td>426&times;240</td><td>11</td><td>220.36</td><td>54.54</td><td>145.36</td><td>146.03</td><td>75</td></tr>
+      <tr><td>Non-streaming</td><td>214&times;120</td><td>11</td><td>182.6</td><td>36.44</td><td>125.93</td><td>126.27</td><td>56.67</td></tr>
+    </table></div>
+    <div class="note">These are online service timings (per request, network included). They are
+    <em>not</em> the paper's H20 planner latency (one idle H20, one serial round,
+    <tt>n=48</tt> per arm; 597.9/630.8&nbsp;ms unpruned vs. 469.4/483.9&nbsp;ms at 50%),
+    and they are not paired PDMS measurements. The two latency families use different
+    clocks, units of work and protocols and should not be compared numerically; the table
+    is provided only to explain the qualitative timing difference in these clips.</div>
+  </div>
+</section>
+
+<section id="games" class="wrap">
+  <div class="kicker">05 &middot; Zero-retraining transfer</div>
+  <h2>Beyond driving: FPS games, unchanged weights.</h2>
+  <p class="lead">The seam claims backbone-agnosticism, not domain-agnosticism. We load the
+  driving checkpoints unchanged, with no game data, onto a 4B game-playing VLA (Qwen3-VL
+  fine-tuned on open Pixel2Play data, 3-D mRoPE positions) and run a firing benchmark spanning
+  three first-person games &mdash; DOOM, Call of Duty and Counter-Strike&nbsp;2 &mdash; with 135
+  should-fire onsets and 170 hold-fire conditions. Keeping each surviving token's original
+  <tt>(t,h,w)</tt> coordinates is essential: rebuilding contiguous positions after deletion is
+  an integration artifact, not a selection failure.</p>
+  <div class="grid">
+    <figure class="card">
+      <img src="assets/fps_offline_frames.png" alt="Fifteen OpenP2P frames from three first-person games">
+      <div class="body"><figcaption>Offline sample frames: five per game, three with visible
+      characters and two empty scenes. These frames only illustrate the three game domains
+      &mdash; they are not the exact evaluation items and carry no quantitative claim.</figcaption></div>
+    </figure>
+    <figure class="card">
+      <img src="assets/fig_game_ae.png" alt="Representative game frame and row profiles">
+      <div class="body"><figcaption>A representative frame (7,800 tokens): the aim band
+      (<tt>y</tt>=5..9) is action-critical while weapon/HUD rows (<tt>y</tt>=12..14) are
+      static. Keeping 3-D mRoPE coordinates on deletion recovers +31.1&nbsp;pp.</figcaption></div>
+    </figure>
+  </div>
+  <figure class="card">
+    <img src="assets/fig_game_bcd.png" alt="Token-keep maps at a 50% budget">
+    <div class="body"><figcaption>Token-keep maps at 50%: the driving 14-d head retains the aim
+    band (50&ndash;57%, firing 88.1%), while the game's own layer-7 attention (29.6%) and a
+    game-distilled student (8.1%, <tt>&rho;</tt>=0.53) sink tokens into border/HUD rows and
+    carve a 27% hole over the crosshair.</figcaption></div>
+  </figure>
+  <h3>Firing benchmark (keep 50%)</h3>
+  <div class="scroll"><table class="tight">
+    <tr><th>Arm</th><th>Fire rate (95% CI)</th><th>False fires</th><th>GPU p50</th></tr>
+    <tr><td>No pruning</td><td>83.0%<span class="ci">[75.7, 88.4]</span></td><td>0/170</td><td>965&nbsp;ms</td></tr>
+    <tr class="hl"><td>Driving, 14-d (ours)</td><td>88.1%<span class="ci">[81.6, 92.6]</span></td><td>1/170</td><td>&mdash;</td></tr>
+    <tr><td>Driving, 11-d</td><td>88.1%<span class="ci">[81.6, 92.6]</span></td><td>0/170</td><td>831&nbsp;ms</td></tr>
+    <tr><td>Random (coords kept)</td><td>67.4%<span class="ci">[59.1, 74.7]</span></td><td>0/170</td><td>824&nbsp;ms</td></tr>
+    <tr><td>FastV@L2 (coords kept)</td><td>39.3%<span class="ci">[31.4, 47.7]</span></td><td>0/170</td><td>1710&nbsp;ms</td></tr>
+    <tr><td>Game layer-7 attention teacher</td><td>29.6%<span class="ci">(40/135)</span></td><td>0/170</td><td>812&nbsp;ms</td></tr>
+    <tr><td>Distilled on game, 14-d</td><td>8.1%<span class="ci">(11/135)</span></td><td>0/170</td><td>789&nbsp;ms</td></tr>
+  </table></div>
+  <p class="lat">No-pruning and SeamPrune intervals overlap &mdash; we claim <em>no
+  degradation</em>, not superiority. Rebuilding positions drops the driving head to 57.0%,
+  and a keep-all control that only rebuilds positions drops to 52.6%
+  (<tt>p</tt>=8.2&times;10<sup>&minus;10</sup>). At a 30% keep budget the driving head holds
+  85.9% vs. 77.0% for random. Per-domain distillation fails because the game backbone's own
+  attention ranking is not an importance signal for the action path; the driving-distilled
+  statistics transfer zero-shot.</p>
+</section>
+
+<section id="protocol" class="alt">
+  <div class="wrap">
+    <div class="kicker">06 &middot; Protocol</div>
+    <h2>How the numbers were produced.</h2>
+    <p class="lead">Three driving VLAs span two LLM families and a 2.3&times; range of hidden
+    widths: ReCogDrive-8B (InternVL, <tt>d</tt>=3584) is the single training backbone,
+    ReCogDrive-2B (1536) and AutoVLA-3B (Qwen2.5-VL, 2048) are zero-retrain targets; a
+    fourth, 4B game-playing VLA appears only in the FPS benchmark.</p>
+    <div class="cards3">
+      <div class="tile"><b>Paired by construction</b><p>Closed-loop runs pin the traffic-manager seed and derive per-frame diffusion noise from a per-arm-constant seed plus the frame index, so the same route and frame see identical noise in every arm.</p></div>
+      <div class="tile"><b>Full navtest, 11,576 scenes</b><p>The primary benchmark is NAVSIM navtest PDMS on every scenario, not a probe subset; the 3B row has <tt>n</tt>=11,574. A 95% CI containing zero is reported as indistinguishable, never as an improvement.</p></div>
+      <div class="tile"><b>40 pre-registered routes</b><p>A stratified, fixed-seed subset of 40 of the 220 official Bench2Drive routes, preserving the town distribution. Absolute scores are low because the NAVSIM agent is not simulator-adapted.</p></div>
+      <div class="tile"><b>Latency protocol</b><p>Seven arms, one serial H20 round, median / p95 over 48 measurements per arm, warm-up excluded. Bootstrap CIs of the median are tight for SeamPrune ([467.8, 472.4] / [409.2, 416.0]&nbsp;ms) and wide for FastV@L2 at 50% ([473.2, 603.4]&nbsp;ms).</p></div>
+      <div class="tile"><b>Inert budget head</b><p>The per-scene ratio predictor collapsed to the majority class, so <tt>k</tt>=0.5 is fixed and the head ships clamped. A perfect-budget upper bound reaches +2.7 points at ~31% compute; we do not claim adaptive budgets.</p></div>
+      <div class="tile"><b>Position ids matter</b><p>On 3-D mRoPE, positions are computed on the full sequence and pruned tokens are dropped from embeddings, position ids and attention mask together.</p></div>
+    </div>
+    <h3>Scope and limitations</h3>
+    <p class="lat">&ldquo;Any driving VLA&rdquo; is a structural claim: every VLA has the seam,
+    and the 14 statistics never reference hidden width, so one checkpoint loads onto any
+    backbone at a <em>fixed</em> token layout. We verify this across two LLM families and
+    widths 1536&ndash;3584; we do not claim arbitrary token layouts. Long history was tested
+    only on the twenty-frame game firing task. The budget is a fixed hyperparameter, the
+    closed-loop study is limited to 40 paired routes with a driving-score interval containing
+    zero, and simulator-adapted agents and real deployment remain open.</p>
+  </div>
+</section>
+
+<section id="code" class="wrap">
+  <div class="kicker">07 &middot; Code</div>
+  <h2>Inference and evaluation code.</h2>
+  <p class="lead">The inference-time selectors, the paired-evaluation harness and the
+  protocol documents are released under the MIT license at
+  <a href="https://github.com/CODE_REPO_URL">github.com/CODE_REPO_URL</a>.
+  Training code, distilled weights, model checkpoints, data and internal result ledgers
+  are not distributed; external backbones and devkits are supplied by the user.
+  The paper and supplementary material contain the full protocol, statistics and
+  paired-evaluation details needed to reproduce the reported numbers.</p>
+</section>
+
+<section id="bibtex" class="alt">
+  <div class="wrap">
+    <div class="kicker">08 &middot; Citation</div>
+    <h2>BibTeX</h2>
+    <button class="copy" id="copyBtn" type="button">Copy</button>
+    <pre id="bibtexBlock">@article{[author_key]2026seamprune,
+  title   = {SeamPrune: One Attention-Distilled Visual-Token Pruner for Any Driving VLA},
+  author  = {[Author list]},
+  journal = {arXiv preprint},
+  year    = {2026},
+  eprint  = {XXXX.XXXXX},
+  archivePrefix = {arXiv}
+}</pre>
+    <p class="lat">Replace <tt>[author_key]</tt>, <tt>[Author list]</tt> and
+    <tt>XXXX.XXXXX</tt> with the real values before posting.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>SeamPrune &middot; arXiv preprint &middot; All numbers are from the paper; videos are
+qualitative illustrations, and quantitative claims rest on the paired evaluations.</footer>
+
+<script>
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var t = document.getElementById('bibtexBlock').innerText;
+    navigator.clipboard.writeText(t).then(function () {
+      var b = document.getElementById('copyBtn');
+      b.textContent = 'Copied';
+      setTimeout(function () { b.textContent = 'Copy'; }, 1600);
+    });
+  });
+</script>
+</body>
+</html>
