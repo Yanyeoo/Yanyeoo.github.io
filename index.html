@@ -98,10 +98,26 @@
   .copy:hover { border-color:var(--accent); color:var(--accent); }
   footer { margin-top:64px; border-top:1px solid var(--line); padding:26px 0 46px;
            text-align:center; color:var(--muted); font-size:.83rem; }
+  footer .links { display:flex; flex-wrap:wrap; justify-content:center; gap:14px; margin-bottom:10px; }
+  footer .links a { color:var(--accent); font-weight:600; }
   @media (max-width:820px) {
     .metrics { grid-template-columns:repeat(2,1fr); }
     nav .wrap { gap:12px; font-size:.78rem; flex-wrap:wrap; height:auto; padding:9px 22px; }
     .hero { padding:54px 0 40px; }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink:#e9edf7; --muted:#9aa8c0; --line:#24304a; --soft:#0e1524; --accent:#7ea6ff; }
+    body { background:#0a0f1e; }
+    nav { background:rgba(10,15,30,.9); }
+    section.alt { background:var(--soft); }
+    .metric, .card, pre { background:#111a2e; }
+    .chart { background:#fff; border-color:#2b3856; }
+    .delta { background:#0e2420; }
+    .delta b { color:#55d6a0; }
+    .tag { background:#1b2a4c; color:#a9c2ff; }
+    .tag.warn { background:#3a1f24; color:#ff9d9d; }
+    .copy { background:#111a2e; color:var(--ink); }
+    .hero-figure { border-color:#2b3856; }
   }
 </style>
 </head>
@@ -318,8 +334,16 @@
 
 </main>
 
-<footer>SeamPrune &middot; arXiv preprint &middot; All numbers are from the paper; videos are
-qualitative illustrations, and quantitative claims rest on the paired evaluations.</footer>
+<footer>
+  <div class="links">
+    <a href="https://yanyeoo.github.io/">Project Page</a>
+    <a href="https://arxiv.org/abs/XXXX.XXXXX">Technical Report</a>
+    <a href="https://github.com/Yanyeoo/SeamPrune">Code</a>
+    <a href="https://github.com/Yanyeoo/SeamPrune/blob/main/LICENSE">License</a>
+  </div>
+  SeamPrune &middot; arXiv preprint &middot; All numbers are from the paper; videos are
+  qualitative illustrations, and quantitative claims rest on the paired evaluations.
+</footer>
 
 <script>
   document.getElementById('copyBtn').addEventListener('click', function () {
