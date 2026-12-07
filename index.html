@@ -83,6 +83,14 @@
   .tag { display:inline-block; font-size:.72rem; font-weight:700; letter-spacing:.04em;
          padding:3px 10px; border-radius:999px; background:#eaf0ff; color:#2a55c8; }
   .tag.warn { background:#fdeeee; color:#d05a5a; }
+  .badges { display:flex; flex-wrap:wrap; gap:10px; margin:22px 0 6px; }
+  .badge { display:inline-flex; align-items:center; padding:7px 14px; border-radius:6px;
+           color:#fff; font-size:.78rem; font-weight:700; letter-spacing:.02em; }
+  .badge:hover { text-decoration:none; opacity:.86; }
+  .b-page { background:#0077ff; }
+  .b-paper { background:#b31b1b; }
+  .b-code { background:#0a6b3d; }
+  .b-doc { background:#4c566a; }
   pre { background:var(--soft); border:1px solid var(--line); padding:18px; border-radius:12px;
         overflow:auto; font-size:.82rem; line-height:1.5; }
   .copy { border:1px solid var(--line); background:#fff; border-radius:999px;
@@ -279,8 +287,22 @@
   </div>
 </section>
 
+<section id="code" class="alt">
+  <div class="wrap">
+    <div class="kicker">05 &middot; Code</div>
+    <h2>Inference &amp; evaluation code.</h2>
+    <p class="lead">Selectors, paired-evaluation harness and protocol documents, MIT licensed.</p>
+    <div class="badges">
+      <a class="badge b-page" href="https://yanyeoo.github.io/">Project Page</a>
+      <a class="badge b-paper" href="https://arxiv.org/abs/XXXX.XXXXX">Technical Report</a>
+      <a class="badge b-code" href="https://github.com/Yanyeoo/SeamPrune">Code &#8599;</a>
+      <a class="badge b-doc" href="https://github.com/Yanyeoo/SeamPrune/blob/main/protocol/REPRODUCIBILITY.md">Protocol &#8599;</a>
+    </div>
+  </div>
+</section>
+
 <section id="bibtex" class="wrap">
-  <div class="kicker">05 &middot; Citation</div>
+  <div class="kicker">06 &middot; Citation</div>
   <h2>BibTeX</h2>
   <button class="copy" id="copyBtn" type="button">Copy</button>
   <pre id="bibtexBlock">@article{deng2026seamprune,
